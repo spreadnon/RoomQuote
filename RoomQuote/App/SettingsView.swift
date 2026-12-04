@@ -11,9 +11,6 @@ struct SettingsView: View {
     @State private var showPaywall = false
     @State private var showRestoreAlert = false
 
-    private let termsURL = LegalURLs.terms
-    private let privacyURL = LegalURLs.privacy
-
     var body: some View {
         ZStack {
             Color.warmPlasterBg.ignoresSafeArea()
@@ -76,6 +73,7 @@ struct SettingsView: View {
             }
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .roomQuoteCard()
     }
 
@@ -161,6 +159,7 @@ struct SettingsView: View {
             }
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .roomQuoteCard()
     }
 
@@ -169,20 +168,27 @@ struct SettingsView: View {
             Text(String(localized: "Legal", comment: "Settings section"))
                 .font(.headline)
                 .foregroundStyle(Color.charcoalText)
-            Link(destination: termsURL) {
+            Link(destination: LegalLinks.termsOfUse) {
                 settingsRow(
                     title: String(localized: "Terms of Use", comment: "Legal link"),
                     systemImage: "doc.text"
                 )
             }
-            Link(destination: privacyURL) {
+            Link(destination: LegalLinks.privacyPolicy) {
                 settingsRow(
                     title: String(localized: "Privacy Policy", comment: "Legal link"),
                     systemImage: "hand.raised"
                 )
             }
+            Link(destination: LegalLinks.support) {
+                settingsRow(
+                    title: String(localized: "Support", comment: "Legal link"),
+                    systemImage: "questionmark.circle"
+                )
+            }
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .roomQuoteCard()
     }
 
@@ -204,6 +210,7 @@ struct SettingsView: View {
             .foregroundStyle(Color.concreteText)
         }
         .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .roomQuoteCard()
     }
 

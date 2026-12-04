@@ -10,9 +10,6 @@ struct ProPaywallView: View {
     @Environment(StoreManager.self) private var storeManager
     @Environment(\.dismiss) private var dismiss
 
-    private let termsURL = LegalURLs.terms
-    private let privacyURL = LegalURLs.privacy
-
     private let benefits: [(icon: String, title: String, detail: String)] = [
         (
             "building.2.fill",
@@ -77,7 +74,9 @@ struct ProPaywallView: View {
         .preferredColorScheme(.light)
         .task {
             storeManager.clearMessages()
-            await storeManager.loadProducts()
+            async let products: () = storeManager.loadProducts()
+            async let entitlements = storeManager.refreshEntitlements()
+            _ = await (products, entitlements)
         }
         .onChange(of: storeManager.isProUnlocked) { _, unlocked in
             if unlocked {
@@ -180,26 +179,49 @@ struct ProPaywallView: View {
 
     private var purchaseDock: some View {
         VStack(spacing: 12) {
-            Button {
-                Task { await storeManager.purchaseLifetime() }
-            } label: {
-                Group {
-                    if storeManager.isPurchasing {
-                        ProgressView()
-                            .tint(Color.cardSurface)
-                    } else {
-                        Text(String(format: String(localized: "Unlock Lifetime Pro · %@"), storeManager.displayPrice))
-                            .font(.body.weight(.semibold).monospacedDigit())
-                    }
-                }
+            if storeManager.isProUnlocked {
+                Label(
+                    String(localized: "You already own Lifetime Pro."),
+                    systemImage: "checkmark.seal.fill"
+                )
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.forestPrimary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .foregroundStyle(Color.cardSurface)
-                .background(storeManager.isPurchasing ? Color.forestDark : Color.forestPrimary)
+                .background(Color.sageTint)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            } else {
+                Button {
+                    Task { await storeManager.purchaseLifetime() }
+                } label: {
+                    Group {
+                        if storeManager.isPurchasing {
+                            ProgressView()
+                                .tint(Color.cardSurface)
+                        } else {
+                            Text(
+                                String(
+                                    format: String(localized: "Unlock Lifetime Pro · %@"),
+                                    storeManager.displayPrice
+                                )
+                            )
+                            .font(.body.weight(.semibold).monospacedDigit())
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .foregroundStyle(Color.cardSurface)
+                    .background(
+                        (storeManager.isPurchasing || storeManager.isRestoring)
+                        ? Color.forestDark
+                        : Color.forestPrimary
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(storeManager.isPurchasing || storeManager.isRestoring)
+                .accessibilityLabel(String(localized: "Unlock Lifetime Pro"))
             }
-            .buttonStyle(.plain)
-            .disabled(storeManager.isPurchasing || storeManager.isRestoring)
 
             Button {
                 Task { await storeManager.restorePurchases() }
@@ -209,7 +231,7 @@ struct ProPaywallView: View {
                         ProgressView()
                             .controlSize(.small)
                     }
-                    Text("Restore Purchases")
+                    Text(String(localized: "Restore Purchases"))
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(Color.forestPrimary)
@@ -217,19 +239,19 @@ struct ProPaywallView: View {
                 .padding(.vertical, 8)
             }
             .buttonStyle(.plain)
-            .disabled(storeManager.isPurchasing || storeManager.isRestoring)
+            .disabled(storeManager.isPurchasing || storeManager.isRestoring || storeManager.isProUnlocked)
 
             HStack(spacing: 16) {
-                Link("Terms of Use", destination: termsURL)
+                Link(String(localized: "Terms of Use"), destination: LegalLinks.termsOfUse)
                 Text("·")
                     .foregroundStyle(Color.concreteText)
-                Link("Privacy Policy", destination: privacyURL)
+                Link(String(localized: "Privacy Policy"), destination: LegalLinks.privacyPolicy)
             }
             .font(.caption2)
             .foregroundStyle(Color.concreteText)
             .frame(maxWidth: .infinity)
 
-            Text("One-time purchase. Never auto-renews. Restore on any device with this Apple ID.")
+            Text(String(localized: "One-time purchase. Never auto-renews. Restore on any device with this Apple ID."))
                 .font(.caption2)
                 .foregroundStyle(Color.concreteText)
                 .multilineTextAlignment(.center)
